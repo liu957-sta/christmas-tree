@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html data-page-node-id="bxF4slcYAVuwlZLqFpjIC0" lang="zh-CN">
+<head data-page-node-id="xL2b6lN8eQRmIiaM3pSTIV">
+<script data-page-node-id="Mh399MJS2O0cdYvV6zbUsG" src="/page/page_comm/inject.js"></script>
+    <meta data-page-node-id="PNkM5PVSr9DJcZwi5gzdYx" charset="UTF-8">
+    <meta data-page-node-id="0TBULQOBgaXFYVVTFfHfnq" content="width=device-width, initial-scale=1.0" name="viewport">
+    <title data-page-node-id="VDcV01ybN8VVy1wodAVjZe" data-pnid-children="Oqc5G2fqDpAn30ZzmmH53s">Grand Luxury Tree · 手势控制 3D 圣诞树</title>
+    <meta data-page-node-id="UoeLzDejYho2Mj8nUL5JPo" content="用手势和照片点亮的 3D 粒子圣诞树，基于 Three.js 与 MediaPipe。" name="description">
+    <meta data-page-node-id="h6UUuTvuVkDk0FsqVNGhhD" content="#050d1a" name="theme-color">
+
+    <!--pnid:RQwfU5cuGUeXuujgn0lfEg--><!-- 分享到社交平台时的预览卡片 -->
+    <meta data-page-node-id="K5eP2EkBvINpJiL4XPU7On" content="website" property="og:type">
+    <meta data-page-node-id="gXnUpgngIov4StOlkT37pc" content="Grand Luxury Tree · 手势控制 3D 圣诞树" property="og:title">
+    <meta data-page-node-id="iwl2sNczZb6Lo2iTsxaGuh" content="挥挥手就能让这棵粒子圣诞树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。" property="og:description">
+    <meta data-page-node-id="7FZZPqoHxCpXiotaQdPA5c" content="https://timo8848.github.io/gesture-Christmas_tree-3d_with_photo/" property="og:url">
+    <meta data-page-node-id="xxXauE9ZFDZzbxaD8aZEA5" content="https://timo8848.github.io/gesture-Christmas_tree-3d_with_photo/assets/og-image.png" property="og:image">
+    <meta data-page-node-id="GqUx8pPsdbOJeAA2Cix0zj" content="1200" property="og:image:width">
+    <meta data-page-node-id="71nIYE0reLA6D8x0mFOB6k" content="630" property="og:image:height">
+    <meta data-page-node-id="BXwordgpBuFCPPpwOuqlUq" content="summary_large_image" name="twitter:card">
+
+    <link data-page-node-id="3SmlIxfmabb5SPwOLzuz2W" href="https://fonts.googleapis.com" rel="preconnect">
+    <link data-page-node-id="GKQHlwzObJUU5eJSxS27ov" crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link data-page-node-id="Xw4uDcrb0wNS7zMAwkOYGs" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    <link data-page-node-id="4cWn5FBty8lRmbBwph72p8" href="css/style.css" rel="stylesheet">
+
+    <script data-page-node-id="YKlDwyOQZZ2TcfFVGYHEEH" data-pnid-children="3QswyrQDpffrDgCRBZX1zE" type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+            "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        }
+    }
+    </script>
+</head>
+<body data-page-node-id="VyXmcmNxO49D1TPVNJnZ7V">
+
+    <div data-page-node-id="JkUaM4seCy7oo3MQXDKMij" id="loader">
+        <div data-page-node-id="LUWz0hN7wEr9vZAkmSPB7D" class="spinner"></div>
+        <div data-page-node-id="rk1TGTsBGvNosGUpvmWlWc" class="loader-text"><!--pnid:whojOU0aCRATGS6kpCbWHl-->Loading Memories</div>
+    </div>
+
+    <div data-page-node-id="g8Bp1DMwnj36VM1SyEFMYB" id="canvas-container"></div>
+
+    <div data-page-node-id="X0S5rYm7uJBFufnBuG5R9i" id="ui-layer">
+        <h1 data-page-node-id="Oz47HgFuCS9CTr4EFOrgES"><!--pnid:JoYLN0gipwhdOKI0fmXbVU-->Merry Christmas</h1>
+
+        <div data-page-node-id="2Q8QfeZPgdvQdPn1NMT0wp" class="controls-wrapper">
+            <div data-page-node-id="WqbCB6QQJVSy4NF7TuGm4I" class="btn-group">
+                <label data-page-node-id="bm9qCMk9OKtJsMarrWdzAi" class="upload-btn"><!--pnid:lsz0NLnzpLIykSFBy06Hfl-->
+                    Select Folder
+                    <input data-page-node-id="2op2OtEJQ3wDNIsI1O6yTK" directory id="folder-input" multiple type="file" webkitdirectory>
+                </label>
+
+                <label data-page-node-id="wd5DzgGbMuvqkBIRPN15Kn" class="upload-btn"><!--pnid:rAOjWh7UrpUOzADz5wdOmF-->
+                    Select Files
+                    <input data-page-node-id="s68SiLWe0gMAmtwFT4cEUv" accept="image/*" id="file-input" multiple type="file">
+                </label>
+            </div>
+            <div data-page-node-id="ANxAtHZHK12mhVtK5IOowI" class="btn-group">
+                <button data-page-node-id="h2mHWQk249nhdA5YD5tzP7" class="upload-btn" id="save-btn" type="button"><!--pnid:hX1RYAUbCVLGxvkAHc56YY-->Save Image</button>
+                <button data-page-node-id="i5o4BTFYqWtTLEZQeKDBYR" class="upload-btn" id="help-btn" type="button"><!--pnid:LOq2IhryeXtr2URT3SBzj1-->Controls</button>
+            </div>
+            <p data-page-node-id="5I4q28fqlmbN0tVaU79vZI" class="hint-text"><!--pnid:wu0uQipBPysNfeORmWTaHZ-->
+                拖拽旋转 · 滚轮缩放<br data-page-node-id="GDMpiVZVDCiPzULKTVoVD4"><!--pnid:N5tHeFiYsCYaiWuv4Momab-->
+                H 隐藏界面 · T 聚成树 · S 散开 · D 调试
+            </p>
+        </div>
+    </div>
+
+    <!--pnid:3wPMfUbA6EfpZMTPWiAhvp--><!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
+    <div data-page-node-id="VtzMzfJuHdYnNmB3VtUUhZ" hidden id="onboarding">
+        <div data-page-node-id="AYMiNdQuyvOOY6zQ8AukFo" class="onboarding-card">
+            <h2 data-page-node-id="ZeUjgvpkbENjRGZXKOwBrm"><!--pnid:5Rn3p33pwfE1Ag8w7tfe8T-->用手势控制这棵树</h2>
+            <ul data-page-node-id="CGdqwvWEXjrTwUq8ZwyUui" class="gesture-list">
+                <li data-page-node-id="eoZaoVNFsX0cxejDTHLgfI">
+                    <span data-page-node-id="r7yC8dZHg51bgpyZP2kVCu" class="gesture-emoji"><!--pnid:IKJ0xNyD57f8dYzpL3QsyJ-->✊</span>
+                    <strong data-page-node-id="LUUPcsuUVUBKFAxtBygJKK"><!--pnid:2dPVAqRHz3ZakSagTtSwP8-->握拳</strong>
+                    <span data-page-node-id="Eff9nidqDDs5HrYaeRF5Mv"><!--pnid:T9cD6xodbGFDsvngTE1rOC-->粒子聚合成圣诞树</span>
+                </li>
+                <li data-page-node-id="BceB7yEFVlZ4XxM9Qw6QPg">
+                    <span data-page-node-id="BEz7ljTHsdjGDZZm5yRulN" class="gesture-emoji"><!--pnid:WTtX2PKjTPm14Y7sHJzoqg-->🖐️</span>
+                    <strong data-page-node-id="jEiSf29LP624mDwKP1jFpF"><!--pnid:M8bstpiDVBFzannp05Jc28-->张开手掌</strong>
+                    <span data-page-node-id="dDGCBtKunDeSZo1MvhO5iG"><!--pnid:CGuFYo76STD4Inim5eOfEx-->炸裂成星云，左右移动手掌转动视角</span>
+                </li>
+                <li data-page-node-id="aN7m6yOrJ34yPRYMl0xfDN">
+                    <span data-page-node-id="lM6j0plg2c6AIGPYJBNEiX" class="gesture-emoji"><!--pnid:NqR9BxH0vQVfFVml7cmnYK-->🤏</span>
+                    <strong data-page-node-id="95HGoXJwF2EXJJAdU7Rw02"><!--pnid:vI5qFBttC0dgycFW2ZEPhL-->捏合手指</strong>
+                    <span data-page-node-id="Vrq6ADO9ZqPeqZAwrFfMiy"><!--pnid:FFKwOeDMIuyam8btmab4gb-->随机抓一张照片放大到眼前</span>
+                </li>
+            </ul>
+            <p data-page-node-id="UDLq1EdN9YUKLmg786ipJK" class="onboarding-note"><!--pnid:RXINMhqgazgoWYIiITIYaX-->
+                没有摄像头也能玩：拖拽旋转、滚轮缩放，<kbd data-page-node-id="1tmksfkegybK3GnFuJEhQE"><!--pnid:pUmbc1zmdrybs91nwhzVen-->T</kbd><!--pnid:F8AjfXiudq6WBzC4AthAph--> / <kbd data-page-node-id="3RWSvORlxCqBWHyt395Wuh"><!--pnid:iVUb779IBjlNgbO3bpoLQT-->S</kbd><!--pnid:qXVElVIz4aKj13RBr6vK7w--> 切换形态。
+            </p>
+            <button data-page-node-id="hITC5iNpnBzGlOtQ0gmdNT" class="upload-btn onboarding-start" id="onboarding-close" type="button"><!--pnid:JjhPS4fM1OKcbWDNblMiaF-->开始</button>
+        </div>
+    </div>
+
+    <div data-page-node-id="W7BO7jMJBelX2ndeWCNd3H" id="webcam-wrapper">
+        <video data-page-node-id="SZTlgyvrx1hqp441n6ZSFY" autoplay id="webcam" muted playsinline></video>
+        <div data-page-node-id="UadkmIJFohyHol8w2hXphb" id="debug-info"><!--pnid:EKnxDKDLFmEktOXNdlzsLg-->—</div>
+        <div data-page-node-id="gVDIeC1MzDZhMwb8B5NxVy" id="status-info"><!--pnid:o32mN40ACRNW3LlrxyKPWS-->Initializing…</div>
+    </div>
+
+    <script data-page-node-id="A97FHppeRqNgIOkYcBDfwR" src="js/main.js" type="module"></script>
+</body>
+</html>
