@@ -1247,6 +1247,12 @@
 
   /* ============ opening the packet ============ */
   var intro = document.getElementById("intro");
+  /* first touch on the packet: build the audio graph and start
+     decoding every recording, so the click that follows can sound
+     instantly instead of waiting on decode */
+  document.getElementById("packetBtn").addEventListener("pointerdown", function(){
+    ensureAudio();
+  });
   document.getElementById("packetBtn").addEventListener("click", function(){
     if (opened) return;
     opened = true;
@@ -1254,7 +1260,7 @@
     intro.classList.add("opening");
     window.scrollTo(0, 0);
     startMusic();            /* user gesture: allowed to start audio */
-    playChime([72, 76, 79, 84], .09);
+    playPacketOpenSound();   /* whoosh + coin chips + chime, real recordings */
     confettiCenter();
     setTimeout(startBlessing, reduced ? 60 : 520);
     if (!reduced){
@@ -1339,19 +1345,21 @@
     wishCard.classList.remove("pop");
     void wishCard.offsetWidth;
     wishCard.classList.add("pop");
-    cannonSalute();          /* ceremonial cannon salute, not the chime */
+    cannonSalute();          /* five real cannon recordings */
     finale();
     confettiCannons();       /* paper bursts land with the first shots */
   });
 
   /* ============ background music: a real, romantic piano piece =====
      "Calm Piano 1 - Vaporware" by cynicmusic (OpenGameArt, CC0, free
-     for commercial use): a gentle 2:45 piano recording, embedded as
-     base64 MP3 so the page stays one self-contained file. It fades in
-     softly when the packet opens and loops underneath the fireworks,
-     quiet enough never to cover a burst. The music switch controls
-     the piece and every firework / cannon sound together. */
-  var BGM_DATA = "data:audio/mpeg;base64," +
+     for commercial use): a gentle piano recording, embedded as base64
+     MP3 so the page stays one self-contained file. It is decoded with
+     WebAudio and looped on the same channel as every firework sound
+     (see decodeBgm below) -- an <audio> element fed a giant data: URI
+     is silently refused by some mobile browsers, which left the
+     packet opening to fireworks with no music at all. The music
+     switch controls the piece and every sound effect together. */
+  var BGM_B64 = "" +
     "SUQzBAAAAAABLFRQRTIAAAATAAADVGhlIEN5bmljIFByb2plY3QAVENPTgAAAAwAAANTb3VuZHRyYWNrAFRQVUIAAAAgAAADMDA2X2RhdmlkXzAwMy5tcDMwMDZfdmFwb3J3YXZlAFRBTEIAAAANAAADUGl4ZWxzcGhlcmUAVElUMgAAAAsAAANWYXBvcndhcmUAVFNTRQAAAA8AAANMYXZmNjMuMTYuMTAwAAAAAAAAAAAAAAD/+1BkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJbmZvAAAADwAADvYADDdXAAMFCAoMEBIVFxkcHyIkJikrLzEzNjg6PkBDRUdKTVBSVFdZXV9hZGZobG5xc3V4e36AgoWHi42PkpSXmpyfoaOmqKyusLO1ubu9wMLFyMrNz9HU1trc3uHj5+nr7vDz9fj7/QAAAABMYXZjNjMuMjQAAAAAAAAgCQAAAAAkBjAAAAAAAAw3VyvtEUUAAAAAAAAAAAAAAAAAAAAA//tQZAAM4WQnHwACHaISgAQxAAAAg8RyoEAET0BvgBTEEIlw/DuLCMd6MHEH+dwMcnpoWhBzDpOCCyPwADkPwd7pPjwOIJCyN4ARkLKJGEegc///////Pyj9QZ4gD//EHxwYEgEGv7T+2mnafW1jDmTJmaNPzJnQa5l3/0GuZdmkE///+/mXZg1oMupMGs0Z0mH5ozpMIoNGcyYfmieCK4QnYXBAcwhPBcQOYRRcFoQc0UXBaEHZKLg4QnYRRaGEJ4IoYkB4E4kBLAaQIjwB4P/7UkQZj/AEAIAAIAAISwPXUAxjSkAAAAAAAAAgowAdQAAAAERLI0gRHEBxAikRhEAeILEANIDwJB5EsQJESTDoweWKkiLTwTGDyxUkw6eGjCqUEmOeNUhOeGPpQzeM7Wa1dv/jFT6/BGlMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" +
     "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tSRDWP8AAAaQAAAAgCABAAZAABAAABpAAAACAHAEAA8AAEVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+1Jkig/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7UmSpD/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tSZKkP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" +
     "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+1JkqQ/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAAAARVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7UmSpD/AAAGkAAAAIAAANIAAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tSZKkP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAEVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+1JkqQ/wAABpAAAACAAADSAAAAEAAAGkAAAAIAAANIAA" +
@@ -2396,10 +2404,11 @@
     "xnQS6YKGkzR/IcepTdf/uZYCFSKAKyqiAVWIxo1VoiyW2YHQH/Oo//tSZNoM8Vcb1YMIKoAkQhqQZMdiRgDDWEwkRwB+husBhgzQfi2QIeeyV7OFe9rZ9T9v/R+n/9f/jyCCinE3hQpstUUBgGzCx0OvG1Ma+70UKZSudYzWi+4AEe7/n0eYUHBAgMPkZUkyaTSgw7gUHeILib2ZH9yTTO5s0TZNWOVH48gHVtl14z8R///2//GE+v//+O/8YCDFEi7oQpRYvyFsF8PMVDiIqMmY1Kv91YbrxwCoG+Hi7wpI7v/9RADDqeimFEgFBuAoGJecN3SBzez/+1Jk4Q8BNjDWAwkSoCLBSsVh5jSGkMNQDDCsgLAGrrSVjN5vTteMfjQxp5FVvaP+v9viD///p//GBn/9v/DiHwssvoJYLdK7Ed6PstfZksPOJWg2jW3SnndY9uONud6qvQuck6WYPMktkusGHK9i9I1aPs/YhIJjGykIxJKl1FLFmNNGEONrmx6nZ/u30///nO//zhZ+36z3/JlSDupuoNq2IH14NsvjTUt+CPj2N5hgNNEk7t/6jKBY5VkTmbv/mDB7DFsVv8AAsJjVv/IQZv/7UmTijBFuMFWDKSqgJgHKsmHiNAWoU1YsGEqAkAYtcPYkDpX49jveSZO/iAdkyOkv8oOni1Pc6L/8uP3S7EZbzX/5wgmm50nkK7d8///S7JYyETuqzxo8CgpADJDlEviCxWLq8ho0UVbF8qieWV8Oh5VMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tSZOaA8cU+1IssKeAmwjqAYeI4BejDaaYYpuCIB2oBjKRZVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" +
     "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+1Jk5IABzTDUBWTgAByhaqCsDAAJ1NlIGbWAAGGHKgMkIABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7UmSpD/AAAGkHAAAIAAANIOAAAQAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
   var BGM_VOLUME = .85;         /* clearly audible over the fireworks */
+  var BGM_START_AT = 10;        /* skip the hushed first seconds */
   var audioCtx = null, sfxBus = null, playing = false;
   var cannonVerb = null;   /* reverb send for the wish-button cannon salute */
-  var bgmAudio = null, bgmFadeTimer = null;
-  function midiFreq(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+  var bgmBuffer = null, bgmSource = null, bgmGain = null;
+  var bgmDecoding = false, bgmStartedAt = 0, bgmOffset = BGM_START_AT;
 
   function ensureAudio(){
     if (audioCtx) return true;
@@ -2441,113 +2450,119 @@
     cannonVerb = audioCtx.createGain(); cannonVerb.gain.value = .5;
     cannonVerb.connect(conv);
 
+    /* background music gain, feeding the same master chain as the
+       firework sounds, so the one music switch controls everything */
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.value = 0;
+    bgmGain.connect(comp);
+    audioCtx.onstatechange = function(){ reflectMusic(); };
+
     loadSfxBuffers();   /* decode the real firework/cannon recordings now */
+    decodeBgm();        /* and the piano piece, ready to loop */
     return true;
   }
 
-  /* the piano piece itself: an <audio> element looping the embedded
-     recording (streaming decode, no giant in-memory buffer). It is
-     created and preloaded up front, cued past the quiet opening, so
-     the packet tap can start it instantly and audibly -- a slow,
-     quiet fade from 0:00 read as "no music at all". */
-  var BGM_START_AT = 10;        /* skip the hushed first seconds */
-  var bgmSeeked = false;
-  function seekBgmToStart(){
-    if (!bgmAudio || bgmSeeked || bgmAudio.readyState < 1) return;
+  /* The piano piece itself: decoded once into an AudioBuffer and
+     looped from a BufferSource through its own gain (0.85), on the
+     same WebAudio channel as the fireworks. Starting, pausing and
+     resuming all happen here; the music switch drives them. */
+  function decodeBgm(){
+    if (!audioCtx || bgmBuffer || bgmDecoding) return;
+    bgmDecoding = true;
+    var done = false;
+    function ok(buf){
+      if (done) return;
+      done = true; bgmDecoding = false;
+      bgmBuffer = buf;
+      if (playing) startBgmSource();  /* packet already open: join in */
+      reflectMusic();
+    }
+    function fail(){
+      if (done) return;
+      done = true; bgmDecoding = false;
+      reflectMusic();
+    }
     try {
-      bgmAudio.currentTime = BGM_START_AT;
-      bgmSeeked = true;
-    } catch (e) { /* loadedmetadata will call this again */ }
+      var p = audioCtx.decodeAudioData(b64ToArrayBuffer(BGM_B64), ok, fail);
+      if (p && p.then) p.then(ok, fail);
+    } catch (e) { fail(); }
   }
-  function ensureBgm(){
-    if (bgmAudio) return bgmAudio;
-    bgmAudio = new Audio(BGM_DATA);
-    bgmAudio.loop = true;
-    bgmAudio.preload = "auto";
-    bgmAudio.volume = 0;
-    bgmAudio.addEventListener("loadedmetadata", seekBgmToStart);
-    bgmAudio.addEventListener("playing", reflectMusic);
-    bgmAudio.addEventListener("pause", reflectMusic);
-    bgmAudio.addEventListener("error", reflectMusic);
-    if (bgmAudio.load) bgmAudio.load();
-    return bgmAudio;
+  function bgmPosition(){
+    if (!bgmBuffer) return BGM_START_AT;
+    if (!bgmSource) return bgmOffset;
+    var span = Math.max(1, bgmBuffer.duration - BGM_START_AT);
+    var into = (bgmOffset - BGM_START_AT +
+                (audioCtx.currentTime - bgmStartedAt)) % span;
+    return BGM_START_AT + into;
   }
-  function fadeBgmTo(target, seconds){
-    if (!bgmAudio) return;
-    clearInterval(bgmFadeTimer);
-    var from = bgmAudio.volume, start = performance.now();
-    bgmFadeTimer = setInterval(function(){
-      var t = Math.min(1, (performance.now() - start) / (seconds * 1000));
-      var eased = t * t * (3 - 2 * t);
-      bgmAudio.volume = from + (target - from) * eased;
-      if (t >= 1) clearInterval(bgmFadeTimer);
-    }, 40);
+  function startBgmSource(){
+    if (!audioCtx || !bgmBuffer || bgmSource || !bgmGain) return;
+    var src = audioCtx.createBufferSource();
+    src.buffer = bgmBuffer;
+    src.loop = true;
+    src.loopStart = BGM_START_AT;   /* the quiet intro plays never */
+    src.loopEnd = bgmBuffer.duration;
+    src.connect(bgmGain);
+    bgmStartedAt = audioCtx.currentTime;
+    src.start(0, bgmOffset);
+    bgmSource = src;
+    /* audible from the first moment, full volume within .8s */
+    var t = audioCtx.currentTime;
+    bgmGain.gain.cancelScheduledValues(t);
+    bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, .3), t);
+    bgmGain.gain.linearRampToValueAtTime(BGM_VOLUME, t + .8);
+    reflectMusic();
   }
   function startBgm(){
-    ensureBgm();
-    seekBgmToStart();
-    /* audible from the first moment, full volume within .8s */
-    if (bgmAudio.paused) bgmAudio.volume = Math.max(bgmAudio.volume, .45);
-    var p = null;
-    try { p = bgmAudio.play(); } catch (e) { /* retry on next tap */ }
-    if (p && p.then) p.then(reflectMusic, reflectMusic);
-    fadeBgmTo(BGM_VOLUME, .8);
+    if (!ensureAudio()) return;
+    if (bgmBuffer) startBgmSource();
+    else decodeBgm();   /* starts itself the moment decoding lands */
     reflectMusic();
   }
   function stopBgm(){
-    if (!bgmAudio) return;
-    clearInterval(bgmFadeTimer);
-    bgmAudio.pause();          /* keeps its place for when music resumes */
-    bgmAudio.volume = 0;
+    if (bgmSource){
+      bgmOffset = bgmPosition();   /* resume from here next time */
+      try { bgmSource.stop(); } catch (e) { /* already stopped */ }
+      bgmSource.disconnect();
+      bgmSource = null;
+    }
+    if (bgmGain && audioCtx){
+      var t = audioCtx.currentTime;
+      bgmGain.gain.cancelScheduledValues(t);
+      bgmGain.gain.setValueAtTime(0, t);
+    }
     reflectMusic();
   }
-  ensureBgm();   /* preload + cue to 0:10 before the packet is tapped */
 
-  /* one soft bell voice, only for the opening sparkle and the heart
-     firework shimmer -- the music itself is the real recording above */
-  function bellNote(midi, when, vel, ring){
-    if (!audioCtx || !sfxBus) return;
-    var freq = midiFreq(midi);
-    [{ mult:1, gain:1, decay:1 }, { mult:2.76, gain:.28, decay:.42 },
-     { mult:5.4, gain:.07, decay:.18 }].forEach(function(h){
-      var osc = audioCtx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.value = freq * h.mult;
-      var g = audioCtx.createGain();
-      var peak = vel * h.gain;
-      var dec = Math.max(.2, ring * h.decay);
-      g.gain.setValueAtTime(0, when);
-      g.gain.linearRampToValueAtTime(peak, when + .006);
-      g.gain.exponentialRampToValueAtTime(.0001, when + dec);
-      osc.connect(g); g.connect(sfxBus);
-      osc.start(when); osc.stop(when + dec + .05);
-    });
-  }
 
   var musicBtn = document.getElementById("musicBtn");
   var musicLabel = document.getElementById("musicLabel");
   function reflectMusic(){
     if (!musicBtn || !musicLabel) return;
-    /* the button tells the truth about the element, not the intent:
-       "播放中" (and the bobbing note) only while it is really playing */
-    var audible = !!(playing && bgmAudio && !bgmAudio.paused && !bgmAudio.ended);
+    /* the button tells the truth about the audio graph, not the
+       intent: "播放中" (and the bobbing note) only while the piano
+       source is really running */
+    var audible = !!(playing && bgmSource && audioCtx &&
+                     audioCtx.state === "running");
     musicBtn.classList.toggle("playing", audible);
     musicBtn.setAttribute("aria-pressed", audible ? "true" : "false");
     musicLabel.textContent = audible ? "音乐播放中"
-      : (playing ? "点一下开启音乐" : "开启音乐");
+      : (playing && !bgmBuffer ? "音乐加载中"
+      : (playing ? "点一下开启音乐" : "开启音乐"));
   }
   function startMusic(){
     playing = true;
-    startBgm();   /* play() first, synchronously inside the tap gesture */
-    if (ensureAudio() && audioCtx.resume){
-      var r = audioCtx.resume();
-      if (r && r.catch) r.catch(function(){});
+    ensureAudio();
+    if (audioCtx && audioCtx.resume){
+      var r = audioCtx.resume();   /* inside the tap: unlocks audio */
+      if (r && r.then) r.then(reflectMusic, reflectMusic);
     }
+    startBgm();
     reflectMusic();
   }
   musicBtn.addEventListener("click", function(){
     if (!opened) return;   /* audio only ever starts after the packet opens */
-    if (!playing || (bgmAudio && bgmAudio.paused)){
+    if (!playing || (bgmBuffer && !bgmSource)){
       startMusic();        /* off, or wanted but blocked: (re)start it */
       launch();
     } else {
@@ -2557,34 +2572,32 @@
       reflectMusic();
     }
   });
-  /* if the browser blocked the first play(), the next tap anywhere
+  /* if the browser blocked the first start, the next tap anywhere
      retries it -- the music is wanted, it just needs a fresh gesture */
   document.addEventListener("click", function(e){
     if (!opened || !playing) return;
     if (e.target && e.target.closest &&
         e.target.closest("#musicBtn, #packetBtn")) return;
-    if (bgmAudio && bgmAudio.paused) startMusic();
-    else if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    if (!bgmSource || (audioCtx && audioCtx.state === "suspended")){
+      startMusic();
+    }
   });
   reflectMusic();
-  /* soft sparkle chime for the opening moment */
-  function playChime(notes, gap){
-    if (!audioCtx || !playing) return;
-    var t0 = audioCtx.currentTime + .03;
-    notes.forEach(function(midi, i){
-      bellNote(midi, t0 + i * gap, .14, 2.2);
-    });
-  }
-  /* ============ firework & cannon SFX: real recordings ============
-     The burst and cannon sounds are actual recordings, not synthesis:
-     "25 CC0 bang / firework SFX" by rubberduck on OpenGameArt (CC0,
-     free for commercial use), embedded below as base64 MP3 and decoded
-     once with WebAudio after the packet opens, so the page stays a
-     single self-contained file. Every shell that bursts plays one of
-     the six firework recordings at random, panned to where it bursts;
-     heart shells play one softer, warmed with a light bell; the wish
-     button fires the cannon recordings five times. The music switch
-     controls all of it: music off = no firework sound either. */
+  /* ============ sound effects: real recordings ==================
+     Every sound here is an actual recording, not synthesis. The
+     firework bursts and cannon shots are "25 CC0 bang / firework
+     SFX" by rubberduck on OpenGameArt (CC0, free for commercial
+     use); the red-packet whoosh, the coin-chip spill, the magic
+     sparkle and the chime are short recordings embedded the same
+     way. All of it sits below as base64 MP3, decoded once with
+     WebAudio, so the page stays a single self-contained file. Every
+     shell that bursts plays one of the six firework recordings at
+     random, panned to where it bursts; a heart shell bursts softer
+     under a magic sparkle and a clear chime; opening the packet
+     whooshes open, spills coin chips and lands on a light chime;
+     the wish button fires the cannon recordings five
+     times. The music switch controls all of it: music off = no
+     sound effects either. */
   var SFX_CLIPS = {
     fw: [
       { off:0.04, data:
@@ -3778,30 +3791,290 @@
         "mXquVAiBmviqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
         "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
         "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==" }
-    ]
+    ],
+    packet: {
+      whoosh:
+      { off:0, data:
+        "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//tUxAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAFAAAEgABVVVVVVV" +
+        "VVVVVVVVVVVVVVVVVVgICAgICAgICAgICAgICAgICAgICqqqqqqqqqqqqqqqqqqqqqqqqqqtXV1dXV1dXV1dXV1dXV1dXV1dXV////////////////////" +
+        "//////8AAAAATGF2YzYzLjI0AAAAAAAAAAAAAAAAJAVbAAAAAAAABIDJzgenAAAAAAAAAAAAAAAAAAAA//tUxAAACWxlHBT0gAlRkaz3HpACE3DVg5xDyx" +
+        "rw3BNCWHWh5pmmaaHqNn3PaQEAoFAoFAJhsVo0aNGjRoECCEP4IBWK0aNsPP8AEfmHh4eHgAAZ//0PD2AAA/8w//ABDIjUhrUisVrsdrFYjACvVwSRCApk" +
+        "RDV4/HIeC3bSwxvNJaDGDhjd7w8gXQt17QH41uV/6bRvAwj8zdX4XP+FedUugmjwmKBAi/6AwIAhLtJfQ/pOJQffoRGhDhPmzQKW//tUxAWDitBvVD2jAA" +
+        "FXCurFphjQ6gwshMx2mvwPDFyMwulyJJizCYSi9gQxtIbkUanVEOY3qZTn7RBMEwUBCAM3cxAREALqQX9LltA5sMCCoMW5Fbxrwx5P36AfStgs4KmgFAG5" +
+        "zGTMFz4BSKhskFlQhAOWUwHHQTOF0AlAIucz9OnpnLZM4oUGmS4gCghAgHCLBCgY0yhw69JwXR3C6TDFrXaqqVIZpNr9le1dqRUku9aQ8yQVYAb2SJBAAA" +
+        "jT//tUxASACmxpX6wwZWFVjKx0ww1U2KHh48Bvm2AbC+PxiRy2SRCUpFsMDYgcPnqTFmoMiWNoR+5XDa711C9dpqSay06nU8dLKqFkoSFXVK7slrLPuOvr" +
+        "beAlgasTEKVA6W66RtxyObARFDQAxSEpeeiUfD0ccHNQomUW4pcz5Eb10G+kUpasKLBJwCoWG5kNLJKCpkNRFedLNa4qZaMZPJFOWVSlzBV73pxfyKZ4Sp" +
+        "HuaaEQdRYAEMjC25sTB0ZE//tUxAWBCnh9Qqyww8FKk2ZhhgzgFoKgNJRaSGw+FpayYuNe2gXKUZeVJw6PyRIiY53JORlkzcIy2zUtmZ0XAEGgFYaDYiDi" +
+        "cRlTtY1I4n1DV5wIoQKkdKtfJCqGtAKgBiQIaRJX8X9VysLFCcAkkEZbQlGRKEp1kxlQCOLDVQokgrrxrGrGurLsTHAICeGpGq/GY1IMFg6DVw3YeEpY9J" +
+        "VSwlEsip/BV5Y0RqAv//3qCxrzMmv6yoZMtI1hky1D//tUxAeDx7CBCAGEYYgAADSAAAAEKUmWoZMsqEygnECgEMCHJSqpWGqSrREoi31LFaEpWVFSqxf+" +
+        "X/vtyoiYGr///7pMQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" },
+      chips:
+      { off:0, data:
+        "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" +
+        "qqqqqqqqqqqqqqqqqqqqqqqq" }
+    },
+    heart: {
+      magic:
+      { off:0, data:
+        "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" +
+        "7va/fT9H4OliRQCTtClURaEnwGyeFTdMTSnJBFS8HatxoZA3jagTYb9gfwgP86sMSlXZR83myEU7nv+RBm3+U8XF3Nb/VP/o3//////JNvXJqvgs5EkQCn" +
+        "QkeDIjhwbBRlNGPNDeu0VdUzY3+qrI//tUxKcACZjTa6etVBErmiw9hij4Pn2VRVltRn5Qt4g+isc1N5VvR4UDTKXX+KwhJf57cLF5xL///////f//5PJd" +
+        "kxsgFK5mYEsqbFjxIEhtuEfHQqM9b6I0XDQ+MQnmdOGgEHtSuN9R74yNuweLH9WQtel1b0dgsX9vyAoLt/XzE2/7/////+///y1fkb60C1KEElJQEipouT" +
+        "0XxghZTmW3ixG3IR3SCExn0NGOZKjmUHX6gJJltRCR6krjYMKY//tUxLCACZTXaaexR1EuKu108qny57HmEX8nCN8//GwXRvtXy4clv///b/l9/Tb0zghV" +
+        "PEEICCXBSjGLGoZuKRJjUb/zNqVQbLF6T1928coJ7t05NqB5AXg/wgDtnDpOratTsiP1NCI/f/ULP+03xCLbHf//////1///HNv1VYsAuFhgABk2gsiHqC" +
+        "Dhbh3AinYHirCnWnghCA3HnJ3iKbqNKC/Ul8VCy2OFuirVKU0HvUtNL+/5w1Df108q1F////tUxLmACW1Xaaes7JEtqqx9hJ0g///1////+VrdrnAC5XFM" +
+        "TWTfgxUVWiw3A7DOdlulflXNFPk/oIuOFuggdMfxtj5jlqGBsS/KFveypz73+0cer39cKF3+9G5Vqp/2/6f//////lPLcoq+A7d6VCIJdcCJibZhAe0dA+" +
+        "I4o9su5IoEtSOTSosgvbjSpbNGPlSPidvNsz1ZbKe3d0CIgeVq/pHhUNH9dfXr/2/6f//////jtXWm4L66xtEu0IjU//tUxMOACYTRY6ek6RE4Kuw9gp5w" +
+        "lfEzwRgrEGShTJ8uKifkWaOTA+W17snK38EXQb6AQ+wlPx1/eyHVbj4+b7ReMIpYq/qo1EQEEnrw3Q8HP//b/9+yigC2eqNpGT+GhtdgO+QM4jnZYJTZwW" +
+        "i2EpXSCG9EHaIGCK5QJko+FQOHdAoC7coO9KMhk1k5V/yHsrfkAXY1/enlDp////s2fK7+u8juayNFFwJA9rJwlUpPiJnLiX6q42tGckm1umuw//tUxMuA" +
+        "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" +
+        "UWEn/////+Liv6xRsWFqTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxOQAClzRO6w9R8EulqZ1hjU4qqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxOoACmyzEgy8q8FQjhWh" +
+        "hJmAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" },
+      chime:
+      { off:0, data:
+        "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" +
+        "QqQGxJ//x030BcJTHf/9P83/////qNWJALsNDV6kUglFQEAyqIZEVApOLBr4VlSeLASoIdUSpFBKZroae6gnFCBeGsoiEsdTSTSVSTUXXq6nm5RU/8plBA" +
+        "1ppppqTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxKwCSTUNFqzpsAEvIaFBp54Yqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxLaCySkO+gy87UEUElKV" +
+        "hIpZqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" }
+    }
   };
-  var fwBuffers = [], cannonBuffers = [], sfxLoading = false;
+  var fwBuffers = [], cannonBuffers = [];
+  var packetBuffers = {}, heartBuffers = {};
+  var packetSoundPending = false, sfxLoading = false;
   function b64ToArrayBuffer(b64){
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes.buffer;
   }
-  function decodeClip(clip, store){
+  function decodeClip(clip, store, key){
     var done = false;
-    function ok(buf){ if (!done){ done = true; store.push({ buf:buf, off:clip.off }); } }
+    function ok(buf){
+      if (done) return;
+      done = true;
+      if (key) store[key] = { buf:buf, off:clip.off };
+      else store.push({ buf:buf, off:clip.off });
+      /* the packet was tapped before its recordings finished
+         decoding: play the opening the moment they all land */
+      if (packetSoundPending && packetBuffers.whoosh &&
+          packetBuffers.chips && heartBuffers.chime){
+        packetSoundPending = false;
+        playPacketOpenSound();
+      }
+    }
     function fail(){ done = true; }
     try {
       var p = audioCtx.decodeAudioData(b64ToArrayBuffer(clip.data), ok, fail);
       if (p && p.then) p.then(ok, fail);
     } catch (e) { fail(); }
   }
-  /* pre-decode every recording as soon as audio exists (packet open),
-     so the first shell already sounds like a real firework */
+  /* pre-decode every recording as soon as audio exists (first touch
+     on the packet), so the opening tear and the first shell already
+     sound like the real thing */
   function loadSfxBuffers(){
     if (!audioCtx || sfxLoading) return;
     sfxLoading = true;
     SFX_CLIPS.fw.forEach(function(c){ decodeClip(c, fwBuffers); });
     SFX_CLIPS.cannon.forEach(function(c){ decodeClip(c, cannonBuffers); });
+    decodeClip(SFX_CLIPS.packet.whoosh, packetBuffers, "whoosh");
+    decodeClip(SFX_CLIPS.packet.chips, packetBuffers, "chips");
+    decodeClip(SFX_CLIPS.heart.magic, heartBuffers, "magic");
+    decodeClip(SFX_CLIPS.heart.chime, heartBuffers, "chime");
   }
   function sfxReady(){ return !!(audioCtx && playing && sfxBus); }
   function sfxOut(x){
@@ -3829,6 +4102,24 @@
     node.connect(g); g.connect(sfxOut(panX));
     src.start(when, clip.off || 0);
     return g;
+  }
+
+  /* ============ opening the red packet: whoosh, chips, chime ====
+     The festive red-packet combo, all real recordings: a whoosh as
+     the packet bursts open, coin chips spilling 0.2s later, and a
+     light chime to land on. */
+  function playPacketOpenSound(){
+    if (!sfxReady()) return;
+    if (!packetBuffers.whoosh || !packetBuffers.chips ||
+        !heartBuffers.chime){
+      packetSoundPending = true;   /* decodeClip replays us when ready */
+      loadSfxBuffers();
+      return;
+    }
+    var t0 = audioCtx.currentTime + .01;
+    playClip(packetBuffers.whoosh, t0, 1.2, W / 2, 1);
+    playClip(packetBuffers.chips, t0 + .2, 1.45, W / 2, 1);
+    playClip(heartBuffers.chime, t0 + .42, .5, W / 2, 1);
   }
 
   /* ============ ceremonial cannon salute for the wish button ========
@@ -3862,8 +4153,8 @@
      Random pick (never the same twice in a row), slight pitch drift so
      repeats never sound cloned, volume follows shell size and height,
      simultaneous shells share the headroom through the SFX limiter.
-     Heart shells burst softer and warmer, with a light bell over the
-     recording so the heart moment still sings. */
+     Heart shells burst softer, under a magic sparkle and a clear
+     chime, so the heart moment still sings. */
   var lastFwIndex = -1, recentBooms = [];
   function boomSound(x, y, big, shape){
     if (!sfxReady()) return;
@@ -3884,11 +4175,13 @@
     playClip(fwBuffers[idx], audioCtx.currentTime, gain, x,
              isHeart ? .96 + Math.random() * .04 : .94 + Math.random() * .1,
              isHeart ? 4200 : 0);
-    if (isHeart){
-      /* light bell shimmer over the heart burst */
-      var t = audioCtx.currentTime + .04;
-      bellNote(88, t, .07, 2.4);
-      bellNote(95, t + .15, .045, 2.2);
+    if (isHeart && heartBuffers.magic && heartBuffers.chime){
+      /* romantic shimmer over the softer burst: magic sparkle with
+         a clear chime layered a breath behind it; a tapped heart
+         (big) shimmers louder than an ambient one */
+      var t = audioCtx.currentTime + .01;
+      playClip(heartBuffers.magic, t, big ? .85 : .55, x, 1);
+      playClip(heartBuffers.chime, t + .06, big ? .65 : .42, x, 1);
     }
   }
 })();
